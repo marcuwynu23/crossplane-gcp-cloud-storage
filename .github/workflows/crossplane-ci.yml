@@ -1,3 +1,4 @@
+---
 name: CI - Crossplane Manifests Validation
 
 on:
@@ -20,39 +21,11 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install PyYAML
-        run: pip install pyyaml
+      - name: Install ryl
+        run: pip install ryl
 
-      - name: Parse all YAML manifests
-        run: |
-          python - <<'EOF'
-          import pathlib
-          import yaml
-
-          root = pathlib.Path(".")
-          files = [
-              p for p in root.rglob("*")
-              if p.is_file()
-              and p.suffix in {".yaml", ".yml"}
-              and ".github" not in p.parts
-          ]
-
-          failures = 0
-          for f in sorted(files):
-              try:
-                  docs = list(yaml.safe_load_all(f.read_text()))
-                  if not docs or all(d is None for d in docs):
-                      raise ValueError("empty document")
-                  api = docs[0].get("apiVersion")
-                  kind = docs[0].get("kind")
-                  print(f"OK: {f} ({api}/{kind})")
-              except Exception as e:
-                  failures += 1
-                  print(f"FAIL: {f}: {e}")
-
-          if failures:
-              raise SystemExit(1)
-          EOF
+      - name: Lint all YAML manifests with ryl
+        run: ryl check --strict .
 
       - name: Check required files exist
         run: |
