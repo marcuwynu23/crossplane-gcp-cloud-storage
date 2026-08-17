@@ -1,0 +1,64 @@
+name: CI - Crossplane Manifests Validation
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  validate:
+    name: Validate Crossplane Manifests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install PyYAML
+        run: pip install pyyaml
+
+      - name: Parse all YAML manifests
+        run: |
+          python - <<'EOF'
+          import pathlib
+          import yaml
+
+          root = pathlib.Path(".")
+          files = [
+              p for p in root.rglob("*")
+              if p.is_file()
+              and p.suffix in {".yaml", ".yml"}
+              and ".github" not in p.parts
+          ]
+
+          failures = 0
+          for f in sorted(files):
+              try:
+                  docs = list(yaml.safe_load_all(f.read_text()))
+                  if not docs or all(d is None for d in docs):
+                      raise ValueError("empty document")
+                  api = docs[0].get("apiVersion")
+                  kind = docs[0].get("kind")
+                  print(f"OK: {f} ({api}/{kind})")
+              except Exception as e:
+                  failures += 1
+                  print(f"FAIL: {f}: {e}")
+
+          if failures:
+              raise SystemExit(1)
+          EOF
+
+      - name: Check required files exist
+        run: |
+          set -e
+          test -f provider/provider.yaml
+          test -f provider/provider-config.yaml
+          test -f composition/xrd.yaml
+          test -f composition/composition.yaml
+          echo "All required manifests present"
