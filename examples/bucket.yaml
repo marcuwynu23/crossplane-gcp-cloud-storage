@@ -1,3 +1,4 @@
+---
 # Direct managed resource example (no Composition required).
 #
 # Replace PROJECT_ID with your GCP project ID and give the bucket a globally

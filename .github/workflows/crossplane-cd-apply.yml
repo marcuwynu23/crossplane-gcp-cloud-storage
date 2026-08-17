@@ -1,3 +1,4 @@
+---
 name: CD - GCP Cloud Storage (Apply)
 
 on:
@@ -89,4 +90,4 @@ jobs:
           kubectl get cloudstoragebucketclaims.storage.gcp.example.org \
             ${{ github.event.inputs.claim_name }} \
             --namespace ${{ github.event.inputs.claim_namespace }} \
-            -o jsonpath='Bucket: {.status.bucketName}{"\n"}URL: {.status.bucketUrl}{"\n"}SelfLink: {.status.bucketSelfLink}{"\n"}'
+            -o jsonpath='{.status.bucketName}{"\n"}{.status.bucketUrl}{"\n"}{.status.bucketSelfLink}{"\n"}'

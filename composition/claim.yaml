@@ -1,3 +1,4 @@
+---
 # Example claim. Replace the placeholder values (or use the CI/CD workflow
 # which substitutes them automatically).
 apiVersion: storage.gcp.example.org/v1alpha1
