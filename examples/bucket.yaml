@@ -1,0 +1,17 @@
+# Direct managed resource example (no Composition required).
+#
+# Replace PROJECT_ID with your GCP project ID and give the bucket a globally
+# unique name.
+apiVersion: storage.gcp.upbound.io/v1beta2
+kind: Bucket
+metadata:
+  name: my-unique-bucket-name
+spec:
+  forProvider:
+    project: PROJECT_ID
+    location: us-central1
+    storageClass: STANDARD
+    forceDestroy: true
+    uniformBucketLevelAccess: true
+  providerConfigRef:
+    name: gcp-provider-config
