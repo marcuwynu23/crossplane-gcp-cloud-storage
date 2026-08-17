@@ -1,0 +1,72 @@
+apiVersion: apiextensions.crossplane.io/v1
+kind: Composition
+metadata:
+  name: cloudstoragebuckets.storage.gcp.example.org
+  labels:
+    provider: gcp
+    service: storage
+spec:
+  compositeTypeRef:
+    apiVersion: storage.gcp.example.org/v1alpha1
+    kind: CloudStorageBucket
+  resources:
+    - name: bucket
+      base:
+        apiVersion: storage.gcp.upbound.io/v1beta2
+        kind: Bucket
+        spec:
+          forProvider:
+            location: us-central1
+            storageClass: STANDARD
+            forceDestroy: true
+            uniformBucketLevelAccess: true
+          providerConfigRef:
+            name: gcp-provider-config
+      patches:
+        # Derive the managed resource name from the claim name so that deleting
+        # and re-creating the claim re-adopts the same bucket.
+        - type: FromCompositeFieldPath
+          fromFieldPath: metadata.name
+          toFieldPath: metadata.name
+        # GCS bucket names are globally unique. Combine the claim namespace and
+        # claim name (e.g. "default-my-assets") to guarantee a deterministic
+        # unique bucket name across projects.
+        - type: CombineFromComposite
+          combine:
+            variables:
+              - fromFieldPath: metadata.labels[crossplane.io/claim-namespace]
+              - fromFieldPath: metadata.labels[crossplane.io/claim-name]
+            strategy: string
+            string:
+              fmt: "%s-%s"
+          toFieldPath: spec.forProvider.name
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.projectId
+          toFieldPath: spec.forProvider.project
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.location
+          toFieldPath: spec.forProvider.location
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.storageClass
+          toFieldPath: spec.forProvider.storageClass
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.forceDestroy
+          toFieldPath: spec.forProvider.forceDestroy
+        - type: FromCompositeFieldPath
+          fromFieldPath: spec.uniformBucketLevelAccess
+          toFieldPath: spec.forProvider.uniformBucketLevelAccess
+        # Publish outputs back to the composite resource status so that
+        # consumers can read the bucket name, URL and self link.
+        - type: ToCompositeFieldPath
+          fromFieldPath: metadata.name
+          toFieldPath: status.bucketName
+        - type: ToCompositeFieldPath
+          fromFieldPath: status.atProvider.url
+          toFieldPath: status.bucketUrl
+        - type: ToCompositeFieldPath
+          fromFieldPath: status.atProvider.selfLink
+          toFieldPath: status.bucketSelfLink
+      readinessChecks:
+        - type: MatchString
+          fieldPath: status.atProvider.id
+          matchString: ".*"

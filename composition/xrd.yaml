@@ -1,0 +1,70 @@
+apiVersion: apiextensions.crossplane.io/v1
+kind: CompositeResourceDefinition
+metadata:
+  name: cloudstoragebuckets.storage.gcp.example.org
+spec:
+  group: storage.gcp.example.org
+  names:
+    kind: CloudStorageBucket
+    plural: cloudstoragebuckets
+  claimNames:
+    kind: CloudStorageBucketClaim
+    plural: cloudstoragebucketclaims
+  versions:
+    - name: v1alpha1
+      served: true
+      referenceable: true
+      schema:
+        openAPIV3Schema:
+          type: object
+          properties:
+            spec:
+              type: object
+              properties:
+                projectId:
+                  type: string
+                  description: The ID of the project in which to provision resources.
+                location:
+                  type: string
+                  description: >-
+                    The region in which to provision resources. To stay within
+                    GCP Free Tier, use: us-west1, us-central1, or us-east1.
+                  default: us-central1
+                  enum:
+                    - us-west1
+                    - us-central1
+                    - us-east1
+                storageClass:
+                  type: string
+                  description: The storage class of the bucket. STANDARD is required for the GCP Always Free Tier.
+                  default: STANDARD
+                  enum:
+                    - STANDARD
+                    - NEARLINE
+                    - COLDLINE
+                    - ARCHIVE
+                    - MULTI_REGIONAL
+                    - REGIONAL
+                    - DURABLE_REDUCED_AVAILABILITY
+                forceDestroy:
+                  type: boolean
+                  description: When deleting the bucket, delete all contained objects first.
+                  default: true
+                uniformBucketLevelAccess:
+                  type: boolean
+                  description: Enables uniform bucket-level access on the bucket.
+                  default: true
+              required:
+                - projectId
+            status:
+              type: object
+              properties:
+                bucketName:
+                  type: string
+                  description: Name of the created bucket.
+                bucketUrl:
+                  type: string
+                  description: Base URL of the bucket.
+                bucketSelfLink:
+                  type: string
+                  description: URI of the created resource.
